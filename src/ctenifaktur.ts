@@ -1143,7 +1143,14 @@ async function cmdUpload(
   if (uploaded === 0) {
     // Čekat na dávku, o které víme, že do ní nic nedorazilo, by znamenalo
     // sledovat ukazatel až do úklidu po 30 minutách. Kredit se vrátí sám.
-    fail("nenahrál se ani jeden soubor, kredity se vrátí automaticky", "cli_upload_failed");
+    // S opakovaným klíčem vrací server původní dávku. Po vypršení adres tak
+    // nahrání selže i tehdy, když první běh prošel a je zaplacený.
+    fail(
+      idempotencyKey
+        ? `nenahrál se ani jeden soubor. Pokud jste klíč už použili, dávka mohla projít dřív: ctenifaktur status ${prepared.batchId}`
+        : "nenahrál se ani jeden soubor, kredity se vrátí automaticky",
+      "cli_upload_failed",
+    );
   }
 
   // Zahodit se to nesmí ani v `--json`: je to jediné místo, kde id dávky zazní
@@ -1413,13 +1420,14 @@ Příkazy:
 
   upload <soubor...> [--unit <id>] [--idempotency-key <klíč>]
     Nahraje soubory a počká na vytěžení. U každého vypíše id vzniklých
-    dokladů; z jednoho souboru jich může vzniknout víc. Bez --unit zůstanou
-    doklady nezařazené a jednotku jim přiřadíte v aplikaci.
-    Nahrání stojí kredit za každý vytěžený doklad, u dokladu nad 10 stran
-    navíc kredit za každé započaté 3 strany nad prvních 10 (24 stran = 6
-    kreditů). Když údaje přečteme z ISDOC nebo jiného XML vloženého v PDF,
-    stojí 1 kredit. Soubor Pohoda XML stojí kredit za každých započatých 10
-    faktur.
+    dokladů. Ze skenu s více doklady na jedné straně jich vznikne víc. PDF
+    s několika fakturami za sebou se přečte jako jeden doklad, proto ho předem
+    rozdělte. Bez --unit zůstanou doklady nezařazené a jednotku jim přiřadíte
+    v aplikaci.
+    Nahrání stojí kredit za každý vytěžený doklad. Doklad nad 10 stran stojí
+    navíc kredit za každé další započaté 3 strany (24 stran = 6 kreditů).
+    Doklad přečtený z ISDOC nebo jiného XML vloženého v PDF stojí vždy
+    1 kredit, Pohoda XML stojí kredit za každých započatých 10 faktur.
 
   upload-statement <soubor...> [--unit <id>] [--idempotency-key <klíč>]
     Nahraje bankovní výpisy a počká na vytěžení. Bere PDF, obrázek nebo CSV
@@ -1502,7 +1510,7 @@ Přihlášení:
   0600 do ~/.config/ctenifaktur/credentials.json, zvlášť pro každou adresu API,
   a v aplikaci ho najdete pojmenovaný podle tohohle stroje v sekci Tým a
   nastavení, část API klíče. Tam ho taky zneplatníte.
-  K vydání klíče stačí oprávnění spravovat tým, na každém tarifu včetně zdarma.
+  K vydání klíče stačí oprávnění spravovat tým, v každém tarifu i v bezplatném.
   Do CI nebo do kontejneru vydejte klíč v aplikaci ručně a předejte ho
   proměnnou CF_API_KEY nebo rourou do ctenifaktur login.
 
@@ -1518,9 +1526,10 @@ Návratové kódy:
 Limity:
   25 MB na soubor, 300 souborů na dávku, 100 dokladů na stránku seznamu,
   500 dokladů na jeden export dokladů a 100 výpisů na jeden export výpisů.
-  Jeden doklad smí mít nejvýš 40 stran. Delší PDF skončí chybou
-  processing_failed a nic nestojí, rozdělte ho. Limit neplatí pro výpisy ani
-  pro PDF, u kterého údaje přečteme z vloženého ISDOC nebo jiného XML.
+  PDF s dokladem smí mít nejvýš 40 stran a Pohoda XML nejvýš 500 faktur.
+  Větší soubor rozdělte, jinak skončí chybou processing_failed. Nic se za něj
+  neúčtuje. Limit stran neplatí pro výpisy ani pro PDF, u kterého údaje
+  přečteme z vloženého ISDOC nebo jiného XML.
 
 Limit požadavků:
   Počítá se na klíč a minutu. Když se vyčerpá, CLI počká podle hlavičky
@@ -1531,9 +1540,9 @@ Limit požadavků:
 Opakované spuštění:
   Ze skriptu nebo z cronu předejte vlastní --idempotency-key a při opakování
   použijte tentýž. Jinak se doklady zpracují a zaplatí podruhé. Klíč platí
-  24 hodin, adresy pro nahrání jen 15 minut. Pozdější opakování proto skončí
-  chybou cli_upload_failed, i když první běh prošel. Než zvolíte nový klíč,
-  podívejte se na dávku příkazem status nebo na doklady příkazem documents.
+  24 hodin, adresy pro nahrání jen 15 minut. Opakování po 15 minutách skončí
+  chybou cli_upload_failed, i když první běh prošel. Než zvolíte nový klíč, ověřte
+  dávku z té chyby příkazem ctenifaktur status <id-dávky>.
 
 Dokumentace:
   https://ctenifaktur.cz/napoveda/api/pripojeni-pres-api

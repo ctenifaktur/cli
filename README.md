@@ -94,7 +94,7 @@ $ ctenifaktur export e48428a7-52af-4dc2-981f-dfba661a71ae \
 import.xml
 ```
 
-`upload` blocks until extraction finishes and prints the document ids for each file. One file can produce several documents when it holds several invoices. Every extracted document costs a credit. One longer than 10 pages costs another credit per three pages started beyond the tenth, so 24 pages are 6 credits, unless the data is read from an ISDOC or other XML file embedded in the PDF, which is always one credit. The page count is only known during processing: a file the office cannot afford ends as `insufficient_credits` and nothing is charged for it. A Pohoda XML file is priced by count instead, one credit per ten invoices started.
+`upload` blocks until extraction finishes and prints the document ids for each file. A scan with several receipts on one page produces several documents. A PDF with one invoice after another does not: it is read as a single document, so split it first. Every extracted document costs a credit. A document longer than 10 pages costs another credit per three pages started beyond the tenth, so 24 pages are 6 credits. Data read from an ISDOC or other XML file embedded in the PDF always costs one credit, and a Pohoda XML file costs one credit per ten invoices started. The page count is only known during processing: a long document the office cannot afford ends as `insufficient_credits` and nothing is charged for it.
 
 Bank statements are a separate pair of commands, not a flag:
 

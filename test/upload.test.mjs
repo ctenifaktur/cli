@@ -36,7 +36,7 @@ describe("upload", () => {
     assert.equal(stub.received.prepared.length, 0);
   });
 
-  test("a JPEG under its less common extensions is declared as a JPEG", async () => {
+  test("a JPEG under its less common extensions is declared as a JPEG", { timeout: TIMEOUT }, async () => {
     // Přípona mimo CONTENT_TYPES se hlásí jako PDF a server takový soubor
     // odmítne, protože typ odporuje názvu.
     const dir = await tempDir();
@@ -197,6 +197,25 @@ describe("upload", () => {
     assert.equal(result.code, 1);
     assert.match(result.stderr, /nenahrál se ani jeden soubor/);
     assert.equal(stub.received.batchPolls, 0);
+  });
+
+  test("a reused key points at the earlier batch instead of promising a refund", { timeout: TIMEOUT }, async () => {
+    // Server po opakování vrátí původní dávku i s prošlými adresami. První běh
+    // mohl projít a zaplatit se, nový klíč by ho zaplatil podruhé.
+    const dir = await tempDir();
+    await writeFixture(dir, "a.pdf");
+
+    const stub = await startStub({
+      documents: { batchId: "batch-1", uploads: [{ uploadId: "up-a", fileName: "a.pdf" }] },
+      putStatus: { "up-a": 403 },
+    });
+
+    const result = await runCli(["upload", "a.pdf", "--idempotency-key", "klic-1"], { ...stub, cwd: dir });
+    await stub.close();
+
+    assert.equal(result.code, 1);
+    assert.match(result.stderr, /ctenifaktur status batch-1/);
+    assert.doesNotMatch(result.stderr, /kredity se vrátí/);
   });
 
   test("--idempotency-key is passed through, otherwise one is generated", { timeout: TIMEOUT }, async () => {

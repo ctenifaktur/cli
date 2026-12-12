@@ -54,17 +54,21 @@ one command with no document at all: it stays prose and goes to stderr.
 ## Rules
 
 **Confirm before uploading.** Each extracted document costs a credit, and one
-PDF can hold several invoices, so a 30-file batch can cost more than 30 credits.
-A document longer than 10 pages costs one more credit per three pages started
-beyond the tenth: 11 pages are 2 credits, 24 pages are 6. If the data is read
-from an ISDOC or other XML file embedded in the PDF, it costs one credit at any
-length. A Pohoda XML file costs one credit per ten invoices started, so 29
-invoices are 3 credits. List the files for the user and wait for a yes. Never upload a directory
-you have not enumerated. `ctenifaktur credits` says what is left before you spend
-it: the plan half of that number resets at the date it prints, the credit half
-does not. For bank statements and documents longer than 10 pages it is an
-estimate, because they are priced by pages and the page count is known only
-during processing.
+scan can hold several receipts, so a 30-file batch can cost more than 30
+credits. A document longer than 10 pages costs one more credit per three pages
+started beyond the tenth, so 24 pages are 6. Data read from an ISDOC or other
+XML file embedded in the PDF costs one credit at any length. A Pohoda XML file
+costs one credit per ten invoices started. List the files for the user and wait
+for a yes. Never upload a directory you have not enumerated. `ctenifaktur
+credits` says what is left before you spend it: the plan half of that number
+resets at the date it prints, the credit half does not. For bank statements and
+documents longer than 10 pages it is an estimate, because the page count is
+known only during processing.
+
+**Split a PDF with several invoices first.** Only a scan with several documents
+on one page is split for you. A PDF with one invoice after another is read as a
+single document, so 30 invoices come back as one wrong document, priced by its
+pages. Send one file per invoice.
 
 **Never re-upload to recover.** `upload` can block for up to 30 minutes, so a
 tool timeout or a dropped connection kills it more often than any other
@@ -119,9 +123,9 @@ call but not you running the command twice. If the upload is scheduled or you
 may retry it, pass `--idempotency-key` yourself and reuse the same value with
 the same files and `--unit`. The key protects for 24 hours; after that the same
 command uploads and bills again. The upload addresses behind it last only 15
-minutes, so a later re-run ends as `cli_upload_failed` even when the first run
-went through. Look the batch up with `status`, or the documents with
-`documents`, before you choose a new key.
+minutes. A re-run between the two ends as `cli_upload_failed` even when the
+first run went through, and its message carries the batch id: check it with
+`status` before you choose a new key.
 
 **No key.** Have the user run `ctenifaktur login` and wait. It opens a browser
 and issues the key there, so they do not need to visit settings first. Issuing
@@ -152,17 +156,16 @@ upload was refused before it started: the office has less than one credit per
 file. Nothing was uploaded or charged, so after a top-up run the same command
 again, with the same `--idempotency-key` if you passed one.
 
-The code in brackets says what to do next. `source_rejected` means the same file
-will fail the same way, so do not re-send it. `insufficient_credits` means a
-bank statement or a document longer than 10 pages: their price depends on the
-page count and is settled during processing, so nothing was charged for that
-file. Once the office tops up, upload that one file again, with a fresh
-`--idempotency-key` if you pass one. A document longer than 40 pages fails as
-`processing_failed` and costs nothing: split the PDF, re-sending it whole fails
-the same way. The limit does not apply to bank statements, nor to a PDF whose
-data is read from an embedded ISDOC or other XML file. A Pohoda XML file the
-office cannot afford in full ends as `processing_failed` too, free of charge and
-with no document created.
+The code in brackets says what to do next:
+
+- `source_rejected`: the same file will fail the same way, so do not re-send it.
+- `insufficient_credits`: the office cannot afford this bank statement or
+  document longer than 10 pages. Nothing was charged. Once it tops up, upload
+  that one file again, with a fresh `--idempotency-key` if you pass one.
+- `processing_failed`: nothing was charged. A PDF longer than 40 pages always
+  ends here, so split it. So does a Pohoda XML file with more than 500 invoices,
+  or one the office cannot afford in full. Bank statements and data read from an
+  embedded XML file have no page limit.
 
 A `neúplné` line on stderr means the upload worked but the file held more
 invoices than came out, and the two counts want opposite responses:
@@ -221,8 +224,9 @@ OpenAPI document. `http_<status>` means the response carried no error envelope
 at all, almost always a gateway `502`/`503` in front of the app — treat it as a
 transient outage, not as a rejected request. Codes prefixed `cli_` come from the
 CLI itself: `cli_usage` (you called it wrong), `cli_not_logged_in`,
-`cli_file_not_found`, `cli_upload_failed` (nothing reached storage, nothing was
-charged), `cli_timeout` and `cli_network`, `cli_unexpected`.
+`cli_file_not_found`, `cli_upload_failed` (nothing from this run reached storage;
+with a reused `--idempotency-key` an earlier run may still have been processed
+and billed, see Idempotency), `cli_timeout` and `cli_network`, `cli_unexpected`.
 
 `cli_timeout` and `cli_network` on an `upload` mean the batch may well still be
 running: recover it with `status`, using the batch id from the `Dávka` line on
