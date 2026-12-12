@@ -968,6 +968,10 @@ const CONTENT_TYPES: Record<string, string> = {
   png: "image/png",
   jpg: "image/jpeg",
   jpeg: "image/jpeg",
+  // Tentýž JPEG pod názvy, které dává Windows a Outlook nebo starší programy.
+  jfif: "image/jpeg",
+  jpe: "image/jpeg",
+  jif: "image/jpeg",
   webp: "image/webp",
   heic: "image/heic",
   heif: "image/heif",
@@ -1496,7 +1500,7 @@ Přihlášení:
   0600 do ~/.config/ctenifaktur/credentials.json, zvlášť pro každou adresu API,
   a v aplikaci ho najdete pojmenovaný podle tohohle stroje v sekci Tým a
   nastavení, část API klíče. Tam ho taky zneplatníte.
-  Vydat klíč smí jen správce kanceláře a jen v placeném tarifu.
+  Vydat klíč smí jen správce kanceláře, a to na každém tarifu včetně zdarma.
   Do CI nebo do kontejneru vydejte klíč v aplikaci ručně a předejte ho
   proměnnou CF_API_KEY nebo rourou do ctenifaktur login.
 

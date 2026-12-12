@@ -39,7 +39,7 @@ Přihlášeno ke kanceláři Tichá linka.
 Klíč uložen do /Users/you/.config/ctenifaktur/credentials.json.
 ```
 
-`login` opens a browser and mints the key for you. You compare the code against what the page shows, pick the office and what the CLI may do, and the key is created only then — nothing is ever pasted into a terminal. Issuing a key needs the **Správce** role and a paid plan; the key appears in the app under **Tým a nastavení → API klíče** named after this machine, which is also where you revoke it.
+`login` opens a browser and mints the key for you. You compare the code against what the page shows, pick the office and what the CLI may do, and the key is created only then — nothing is ever pasted into a terminal. Issuing a key needs the **Správce** role, on any plan including the free one; the key appears in the app under **Tým a nastavení → API klíče** named after this machine, which is also where you revoke it.
 
 `--no-browser` prints the address instead of opening anything, which is what you want over SSH.
 

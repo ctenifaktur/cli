@@ -120,10 +120,9 @@ may retry it, pass `--idempotency-key` yourself and reuse the same value.
 
 **No key.** Have the user run `ctenifaktur login` and wait. It opens a browser
 and issues the key there, so they do not need to visit settings first. Issuing
-one needs the **Správce** role and a paid plan (`plan_required` means the free
-plan); a colleague without that role has to ask an admin. The key then lives
-under **Tým a nastavení → API klíče**, named after their machine, which is where
-they revoke it. Never put a key in a command line, a file you write, or a
+one needs the **Správce** role, on any plan including the free one; a colleague
+without that role has to ask an admin. The key then lives under **Tým a
+nastavení → API klíče**, named after their machine, which is where they revoke it. Never put a key in a command line, a file you write, or a
 commit: the whole point of `login` is that the secret never passes through
 either.
 

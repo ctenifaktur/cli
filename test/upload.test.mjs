@@ -36,6 +36,30 @@ describe("upload", () => {
     assert.equal(stub.received.prepared.length, 0);
   });
 
+  test("a JPEG under its less common extensions is declared as a JPEG", async () => {
+    // Přípona mimo CONTENT_TYPES se hlásí jako PDF a server takový soubor
+    // odmítne, protože typ odporuje názvu.
+    const dir = await tempDir();
+    const names = ["outlook.jfif", "SKEN.JPE", "stary.jif"];
+    const files = await Promise.all(names.map((name) => writeFixture(dir, name)));
+
+    const stub = await startStub({
+      documents: {
+        batchId: "batch-1",
+        uploads: names.map((fileName, i) => ({ uploadId: `u${i}`, fileName })),
+      },
+      batches: [{ id: "batch-1", status: "completed", counts: {}, uploads: [] }],
+    });
+
+    await runCli(["upload", ...files], stub);
+    await stub.close();
+
+    assert.deepEqual(
+      stub.received.prepared[0].files.map((file) => [file.fileName, file.contentType]),
+      names.map((name) => [name, "image/jpeg"]),
+    );
+  });
+
   test("a failed file does not drag down a namesake in another directory", { timeout: TIMEOUT }, async () => {
     const dir = await tempDir();
     await writeFixture(dir, "doklady/leden/faktura.pdf");
