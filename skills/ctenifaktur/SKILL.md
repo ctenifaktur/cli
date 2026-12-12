@@ -55,11 +55,16 @@ one command with no document at all: it stays prose and goes to stderr.
 
 **Confirm before uploading.** Each extracted document costs a credit, and one
 PDF can hold several invoices, so a 30-file batch can cost more than 30 credits.
+A document longer than 10 pages costs one more credit per three pages started
+beyond the tenth: 11 pages are 2 credits, 24 pages are 6. If the data is read
+from an ISDOC or other XML file embedded in the PDF, it costs one credit at any
+length.
 List the files for the user and wait for a yes. Never upload a directory you
 have not enumerated. `ctenifaktur credits` says what is left before you spend
 it: the plan half of that number resets at the date it prints, the credit half
-does not. For bank statements it is an estimate, because they cost one credit
-per three pages started and the page count is known only during processing.
+does not. For bank statements and documents longer than 10 pages it is an
+estimate, because they are priced by pages and the page count is known only
+during processing.
 
 **Never re-upload to recover.** `upload` can block for up to 30 minutes, so a
 tool timeout or a dropped connection kills it more often than any other
@@ -139,9 +144,11 @@ Stav dávky: completed_with_failures
 ```
 
 The code in brackets says what to do next. `source_rejected` means the same file
-will fail the same way, so do not re-send it. `insufficient_credits` is bank
-statements only: their price is per page and is settled during processing, so
-nothing was charged for that file, and it goes through once the office tops up.
+will fail the same way, so do not re-send it. `insufficient_credits` means a
+bank statement or a document longer than 10 pages: their price depends on the
+page count and is settled during processing, so nothing was charged for that
+file. Once the office tops up, upload that one file again, with a fresh
+`--idempotency-key` if you pass one.
 
 A `neúplné` line on stderr means the upload worked but the file held more
 invoices than came out, and the two counts want opposite responses:

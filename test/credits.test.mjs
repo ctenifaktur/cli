@@ -32,5 +32,7 @@ describe("credits", () => {
     // dávku plánuje uživatel podle jiného čísla na začátku období než na konci.
     assert.match(result.stdout, /tarif business: 60/);
     assert.match(result.stdout, /kredity: 12/);
+    // Dlouhý doklad i výpis stojí víc než jeden kredit, počet dokladů je odhad.
+    assert.match(result.stdout, /výpisů a dokladů nad 10 stran je to odhad/);
   });
 });

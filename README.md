@@ -94,7 +94,7 @@ $ ctenifaktur export e48428a7-52af-4dc2-981f-dfba661a71ae \
 import.xml
 ```
 
-`upload` blocks until extraction finishes and prints the document ids for each file. One file can produce several documents when it holds several invoices. Every extracted document costs a credit.
+`upload` blocks until extraction finishes and prints the document ids for each file. One file can produce several documents when it holds several invoices. Every extracted document costs a credit. One longer than 10 pages costs another credit per three pages started beyond the tenth, so 24 pages are 6 credits, unless the data is read from an ISDOC or other XML file embedded in the PDF, which is always one credit. The page count is only known during processing: a file the office cannot afford ends as `insufficient_credits` and nothing is charged for it.
 
 Bank statements are a separate pair of commands, not a flag:
 

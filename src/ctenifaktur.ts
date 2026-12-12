@@ -820,11 +820,11 @@ async function cmdCredits(): Promise<void> {
     console.log(`Z toho tarif ${state.plan}: ${state.planRemaining} (obnoví se ${renews}), kredity: ${state.credits}.`);
   }
 
-  // U výpisů je to odhad: cena je za každé započaté tři strany a počet stran
+  // U výpisů a dokladů nad 10 stran je to odhad: cena se počítá podle stran a ty
   // zjistí server až při zpracování. Bez téhle věty by pětistránkový výpis
   // vypadal jako jeden doklad. Platí to i pro dokument — z čísel v něm se to
   // odvodit nedá — takže v `--json` ta věta nemizí, jen jde na chybový výstup.
-  note("U bankovních výpisů je to odhad, jejich cena se počítá po třech stranách.");
+  note("U bankovních výpisů a dokladů nad 10 stran je to odhad, jejich cena se počítá podle stran.");
 
   if (jsonMode) printJson(state);
 }
@@ -1399,8 +1399,8 @@ Příkazy:
 
   credits
     Kolik dokladů kancelář ještě zpracuje, rozpadlé na tarifní kvótu a
-    kredity. Kvóta se obnovuje k uvedenému datu, kredity ne. U výpisů je to
-    odhad, jejich cena se počítá za každé započaté tři strany.
+    kredity. Kvóta se obnovuje k uvedenému datu, kredity ne. U výpisů
+    a dokladů nad 10 stran je to odhad, jejich cena se počítá podle stran.
 
   documents [--unit <id>] [--page <číslo>] [--limit <počet>]
     Vypíše uložené doklady od nejnovějších, i bez id dávky. Výpis obsahuje
@@ -1411,7 +1411,9 @@ Příkazy:
     Nahraje soubory a počká na vytěžení. U každého vypíše id vzniklých
     dokladů; z jednoho souboru jich může vzniknout víc. Bez --unit zůstanou
     doklady nezařazené a jednotku jim přiřadíte v aplikaci.
-    Nahrání stojí kredit za každý vytěžený doklad.
+    Nahrání stojí kredit za každý vytěžený doklad, u dokladu nad 10 stran
+    navíc kredit za každé započaté 3 strany (24 stran = 6 kreditů). Když
+    údaje přečteme z ISDOC nebo jiného XML vloženého v PDF, stojí 1 kredit.
 
   upload-statement <soubor...> [--unit <id>] [--idempotency-key <klíč>]
     Nahraje bankovní výpisy a počká na vytěžení. Bere PDF, obrázek nebo CSV
