@@ -1501,7 +1501,7 @@ Přihlášení:
   0600 do ~/.config/ctenifaktur/credentials.json, zvlášť pro každou adresu API,
   a v aplikaci ho najdete pojmenovaný podle tohohle stroje v sekci Tým a
   nastavení, část API klíče. Tam ho taky zneplatníte.
-  Vydat klíč smí jen správce kanceláře, a to na každém tarifu včetně zdarma.
+  K vydání klíče stačí oprávnění spravovat tým, na každém tarifu včetně zdarma.
   Do CI nebo do kontejneru vydejte klíč v aplikaci ručně a předejte ho
   proměnnou CF_API_KEY nebo rourou do ctenifaktur login.
 
