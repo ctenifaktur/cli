@@ -1512,6 +1512,8 @@ Návratové kódy:
 Limity:
   25 MB na soubor, 300 souborů na dávku, 100 dokladů na stránku seznamu,
   500 dokladů na jeden export dokladů a 100 výpisů na jeden export výpisů.
+  Jeden doklad smí mít nejvýš 40 stran. Delší PDF skončí chybou
+  processing_failed a nic nestojí, rozdělte ho. Na výpisy limit neplatí.
 
 Limit požadavků:
   Počítá se na klíč a minutu. Když se vyčerpá, CLI počká podle hlavičky

@@ -148,12 +148,16 @@ will fail the same way, so do not re-send it. `insufficient_credits` means a
 bank statement or a document longer than 10 pages: their price depends on the
 page count and is settled during processing, so nothing was charged for that
 file. Once the office tops up, upload that one file again, with a fresh
-`--idempotency-key` if you pass one.
+`--idempotency-key` if you pass one. A document longer than 40 pages fails as
+`processing_failed` and costs nothing: split the PDF, re-sending it whole fails
+the same way. Bank statements have no page limit.
 
 A `neúplné` line on stderr means the upload worked but the file held more
 invoices than came out, and the two counts want opposite responses:
 `nezpracováno` (discarded) are invoices that were recognised but never
-processed, usually because credits ran out, and re-uploading gets them. `bez
+processed, usually because credits ran out, and re-uploading after a top-up gets
+them. A scan with more than 100 documents on it also ends here even with credits
+left, and that one has to be split first. `bez
 vytěžených dat` (unparsed) are ones nothing could be read from, where
 re-uploading the same file burns credits for the same result. Either way say so,
 because the batch otherwise reads as finished.
