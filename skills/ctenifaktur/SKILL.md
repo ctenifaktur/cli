@@ -224,9 +224,9 @@ OpenAPI document. `http_<status>` means the response carried no error envelope
 at all, almost always a gateway `502`/`503` in front of the app — treat it as a
 transient outage, not as a rejected request. Codes prefixed `cli_` come from the
 CLI itself: `cli_usage` (you called it wrong), `cli_not_logged_in`,
-`cli_file_not_found`, `cli_upload_failed` (nothing from this run reached storage;
-with a reused `--idempotency-key` an earlier run may still have been processed
-and billed, see Idempotency), `cli_timeout` and `cli_network`, `cli_unexpected`.
+`cli_file_not_found`, `cli_upload_failed` (no upload was confirmed;
+the batch may still have gone through, so check the id from the message with
+`status` before you upload again), `cli_timeout` and `cli_network`, `cli_unexpected`.
 
 `cli_timeout` and `cli_network` on an `upload` mean the batch may well still be
 running: recover it with `status`, using the batch id from the `Dávka` line on

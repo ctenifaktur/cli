@@ -139,7 +139,7 @@ describe("upload", () => {
     // A set of file names would hold a single "faktura.pdf" for two failures,
     // so the CLI would think one file made it, announce "1 soubor" and then
     // wait out the full thirty minutes for a batch nothing ever reached.
-    assert.match(result.stderr, /nenahrál se ani jeden soubor/);
+    assert.match(result.stderr, /nahrání se u žádného souboru nepotvrdilo/);
     assert.doesNotMatch(result.stdout, /zpracovávám/);
     assert.equal(stub.received.batchPolls, 0);
     assert.equal(result.code, 1);
@@ -195,27 +195,11 @@ describe("upload", () => {
     await stub.close();
 
     assert.equal(result.code, 1);
-    assert.match(result.stderr, /nenahrál se ani jeden soubor/);
-    assert.equal(stub.received.batchPolls, 0);
-  });
-
-  test("a reused key points at the earlier batch instead of promising a refund", { timeout: TIMEOUT }, async () => {
-    // Server po opakování vrátí původní dávku i s prošlými adresami. První běh
-    // mohl projít a zaplatit se, nový klíč by ho zaplatil podruhé.
-    const dir = await tempDir();
-    await writeFixture(dir, "a.pdf");
-
-    const stub = await startStub({
-      documents: { batchId: "batch-1", uploads: [{ uploadId: "up-a", fileName: "a.pdf" }] },
-      putStatus: { "up-a": 403 },
-    });
-
-    const result = await runCli(["upload", "a.pdf", "--idempotency-key", "klic-1"], { ...stub, cwd: dir });
-    await stub.close();
-
-    assert.equal(result.code, 1);
+    assert.match(result.stderr, /nahrání se u žádného souboru nepotvrdilo/);
+    // Dávka mohla projít i tak: se ztracenou odpovědí úložiště, nebo už dřív se
+    // stejným klíčem. Bez jejího id by ji uživatel nahrál a zaplatil podruhé.
     assert.match(result.stderr, /ctenifaktur status batch-1/);
-    assert.doesNotMatch(result.stderr, /kredity se vrátí/);
+    assert.equal(stub.received.batchPolls, 0);
   });
 
   test("--idempotency-key is passed through, otherwise one is generated", { timeout: TIMEOUT }, async () => {

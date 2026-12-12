@@ -1141,14 +1141,11 @@ async function cmdUpload(
 
   const uploaded = prepared.uploads.length - failed.size;
   if (uploaded === 0) {
-    // Čekat na dávku, o které víme, že do ní nic nedorazilo, by znamenalo
-    // sledovat ukazatel až do úklidu po 30 minutách. Kredit se vrátí sám.
-    // S opakovaným klíčem vrací server původní dávku. Po vypršení adres tak
-    // nahrání selže i tehdy, když první běh prošel a je zaplacený.
+    // Čekat by znamenalo sledovat ukazatel až do úklidu po 30 minutách.
+    // Jisté to ale není: odpověď úložiště se mohla ztratit, nebo první běh se
+    // stejným klíčem prošel a adresy mezitím vypršely. Proto id dávky.
     fail(
-      idempotencyKey
-        ? `nenahrál se ani jeden soubor. Pokud jste klíč už použili, dávka mohla projít dřív: ctenifaktur status ${prepared.batchId}`
-        : "nenahrál se ani jeden soubor, kredity se vrátí automaticky",
+      `nahrání se u žádného souboru nepotvrdilo. Než to zkusíte znovu, ověřte dávku: ctenifaktur status ${prepared.batchId}. Za soubory, které nedorazily, se kredity vrátí automaticky`,
       "cli_upload_failed",
     );
   }
@@ -1541,8 +1538,8 @@ Opakované spuštění:
   Ze skriptu nebo z cronu předejte vlastní --idempotency-key a při opakování
   použijte tentýž. Jinak se doklady zpracují a zaplatí podruhé. Klíč platí
   24 hodin, adresy pro nahrání jen 15 minut. Opakování po 15 minutách skončí
-  chybou cli_upload_failed, i když první běh prošel. Než zvolíte nový klíč, ověřte
-  dávku z té chyby příkazem ctenifaktur status <id-dávky>.
+  chybou cli_upload_failed, i když první běh prošel. Než zvolíte nový
+  klíč, ověřte dávku z té chyby příkazem ctenifaktur status <id-dávky>.
 
 Dokumentace:
   https://ctenifaktur.cz/napoveda/api/pripojeni-pres-api
