@@ -58,9 +58,8 @@ PDF can hold several invoices, so a 30-file batch can cost more than 30 credits.
 A document longer than 10 pages costs one more credit per three pages started
 beyond the tenth: 11 pages are 2 credits, 24 pages are 6. If the data is read
 from an ISDOC or other XML file embedded in the PDF, it costs one credit at any
-length.
-List the files for the user and wait for a yes. Never upload a directory you
-have not enumerated. `ctenifaktur credits` says what is left before you spend
+length. List the files for the user and wait for a yes. Never upload a directory
+you have not enumerated. `ctenifaktur credits` says what is left before you spend
 it: the plan half of that number resets at the date it prints, the credit half
 does not. For bank statements and documents longer than 10 pages it is an
 estimate, because they are priced by pages and the page count is known only
@@ -120,11 +119,11 @@ may retry it, pass `--idempotency-key` yourself and reuse the same value.
 
 **No key.** Have the user run `ctenifaktur login` and wait. It opens a browser
 and issues the key there, so they do not need to visit settings first. Issuing
-one needs the **Správce** role, on any plan including the free one; a colleague
-without that role has to ask an admin. The key then lives under **Tým a
-nastavení → API klíče**, named after their machine, which is where they revoke it. Never put a key in a command line, a file you write, or a
-commit: the whole point of `login` is that the secret never passes through
-either.
+one needs the permission to manage the team, on any plan including the free one;
+a colleague without it has to ask an admin. The key then lives under **Tým a
+nastavení → API klíče**, named after their machine, which is where they revoke
+it. Never put a key in a command line, a file you write, or a commit: the whole
+point of `login` is that the secret never passes through either.
 
 **Find an existing document without a batch id.** Use
 `ctenifaktur --json documents`. It returns stored-document metadata from newest
@@ -149,17 +148,19 @@ page count and is settled during processing, so nothing was charged for that
 file. Once the office tops up, upload that one file again, with a fresh
 `--idempotency-key` if you pass one. A document longer than 40 pages fails as
 `processing_failed` and costs nothing: split the PDF, re-sending it whole fails
-the same way. Bank statements have no page limit.
+the same way. The limit does not apply to bank statements, nor to a PDF whose
+data is read from an embedded ISDOC or other XML file.
 
 A `neúplné` line on stderr means the upload worked but the file held more
 invoices than came out, and the two counts want opposite responses:
 `nezpracováno` (discarded) are invoices that were recognised but never
-processed, usually because credits ran out, and re-uploading after a top-up gets
-them. A scan with more than 100 documents on it also ends here even with credits
-left, and that one has to be split first. `bez
-vytěžených dat` (unparsed) are ones nothing could be read from, where
-re-uploading the same file burns credits for the same result. Either way say so,
-because the batch otherwise reads as finished.
+processed, usually because credits ran out. They were not charged. After a
+top-up, upload just the part of the file that holds them: sending the whole file
+again also extracts and bills the ones that did come out, and stores them twice.
+A scan with more than 100 documents on it also ends here even with credits left,
+and that one has to be split. `bez vytěžených dat` (unparsed) are ones nothing
+could be read from, where re-uploading the same file burns credits for the same
+result. Either way say so, because the batch otherwise reads as finished.
 
 ### The same batch under `--json`
 

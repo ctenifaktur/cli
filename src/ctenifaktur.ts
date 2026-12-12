@@ -1416,8 +1416,9 @@ Příkazy:
     dokladů; z jednoho souboru jich může vzniknout víc. Bez --unit zůstanou
     doklady nezařazené a jednotku jim přiřadíte v aplikaci.
     Nahrání stojí kredit za každý vytěžený doklad, u dokladu nad 10 stran
-    navíc kredit za každé započaté 3 strany (24 stran = 6 kreditů). Když
-    údaje přečteme z ISDOC nebo jiného XML vloženého v PDF, stojí 1 kredit.
+    navíc kredit za každé započaté 3 strany nad prvních 10 (24 stran = 6
+    kreditů). Když údaje přečteme z ISDOC nebo jiného XML vloženého v PDF,
+    stojí 1 kredit.
 
   upload-statement <soubor...> [--unit <id>] [--idempotency-key <klíč>]
     Nahraje bankovní výpisy a počká na vytěžení. Bere PDF, obrázek nebo CSV
@@ -1517,7 +1518,8 @@ Limity:
   25 MB na soubor, 300 souborů na dávku, 100 dokladů na stránku seznamu,
   500 dokladů na jeden export dokladů a 100 výpisů na jeden export výpisů.
   Jeden doklad smí mít nejvýš 40 stran. Delší PDF skončí chybou
-  processing_failed a nic nestojí, rozdělte ho. Na výpisy limit neplatí.
+  processing_failed a nic nestojí, rozdělte ho. Limit neplatí pro výpisy ani
+  pro PDF, u kterého údaje přečteme z vloženého ISDOC nebo jiného XML.
 
 Limit požadavků:
   Počítá se na klíč a minutu. Když se vyčerpá, CLI počká podle hlavičky
