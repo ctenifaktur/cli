@@ -1418,7 +1418,8 @@ Příkazy:
     Nahrání stojí kredit za každý vytěžený doklad, u dokladu nad 10 stran
     navíc kredit za každé započaté 3 strany nad prvních 10 (24 stran = 6
     kreditů). Když údaje přečteme z ISDOC nebo jiného XML vloženého v PDF,
-    stojí 1 kredit.
+    stojí 1 kredit. Soubor Pohoda XML stojí kredit za každých započatých 10
+    faktur.
 
   upload-statement <soubor...> [--unit <id>] [--idempotency-key <klíč>]
     Nahraje bankovní výpisy a počká na vytěžení. Bere PDF, obrázek nebo CSV
@@ -1529,7 +1530,10 @@ Limit požadavků:
 
 Opakované spuštění:
   Ze skriptu nebo z cronu předejte vlastní --idempotency-key a při opakování
-  použijte tentýž. Jinak se doklady zpracují a zaplatí podruhé.
+  použijte tentýž. Jinak se doklady zpracují a zaplatí podruhé. Klíč platí
+  24 hodin, adresy pro nahrání jen 15 minut. Pozdější opakování proto skončí
+  chybou cli_upload_failed, i když první běh prošel. Než zvolíte nový klíč,
+  podívejte se na dávku příkazem status nebo na doklady příkazem documents.
 
 Dokumentace:
   https://ctenifaktur.cz/napoveda/api/pripojeni-pres-api
