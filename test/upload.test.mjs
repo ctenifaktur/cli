@@ -36,6 +36,30 @@ describe("upload", () => {
     assert.equal(stub.received.prepared.length, 0);
   });
 
+  test("a JPEG under its less common extensions is declared as a JPEG", { timeout: TIMEOUT }, async () => {
+    // Přípona mimo CONTENT_TYPES se hlásí jako PDF a server takový soubor
+    // odmítne, protože typ odporuje názvu.
+    const dir = await tempDir();
+    const names = ["outlook.jfif", "SKEN.JPE", "stary.jif"];
+    const files = await Promise.all(names.map((name) => writeFixture(dir, name)));
+
+    const stub = await startStub({
+      documents: {
+        batchId: "batch-1",
+        uploads: names.map((fileName, i) => ({ uploadId: `u${i}`, fileName })),
+      },
+      batches: [{ id: "batch-1", status: "completed", counts: {}, uploads: [] }],
+    });
+
+    await runCli(["upload", ...files], stub);
+    await stub.close();
+
+    assert.deepEqual(
+      stub.received.prepared[0].files.map((file) => [file.fileName, file.contentType]),
+      names.map((name) => [name, "image/jpeg"]),
+    );
+  });
+
   test("a failed file does not drag down a namesake in another directory", { timeout: TIMEOUT }, async () => {
     const dir = await tempDir();
     await writeFixture(dir, "doklady/leden/faktura.pdf");
@@ -115,7 +139,7 @@ describe("upload", () => {
     // A set of file names would hold a single "faktura.pdf" for two failures,
     // so the CLI would think one file made it, announce "1 soubor" and then
     // wait out the full thirty minutes for a batch nothing ever reached.
-    assert.match(result.stderr, /nenahrál se ani jeden soubor/);
+    assert.match(result.stderr, /nahrání se u žádného souboru nepotvrdilo/);
     assert.doesNotMatch(result.stdout, /zpracovávám/);
     assert.equal(stub.received.batchPolls, 0);
     assert.equal(result.code, 1);
@@ -171,7 +195,10 @@ describe("upload", () => {
     await stub.close();
 
     assert.equal(result.code, 1);
-    assert.match(result.stderr, /nenahrál se ani jeden soubor/);
+    assert.match(result.stderr, /nahrání se u žádného souboru nepotvrdilo/);
+    // Dávka mohla projít i tak: se ztracenou odpovědí úložiště, nebo už dřív se
+    // stejným klíčem. Bez jejího id by ji uživatel nahrál a zaplatil podruhé.
+    assert.match(result.stderr, /ctenifaktur status batch-1/);
     assert.equal(stub.received.batchPolls, 0);
   });
 

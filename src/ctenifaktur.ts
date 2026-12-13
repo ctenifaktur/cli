@@ -820,11 +820,11 @@ async function cmdCredits(): Promise<void> {
     console.log(`Z toho tarif ${state.plan}: ${state.planRemaining} (obnoví se ${renews}), kredity: ${state.credits}.`);
   }
 
-  // U výpisů je to odhad: cena je za každé započaté tři strany a počet stran
+  // U výpisů a dokladů nad 10 stran je to odhad: cena se počítá podle stran a ty
   // zjistí server až při zpracování. Bez téhle věty by pětistránkový výpis
   // vypadal jako jeden doklad. Platí to i pro dokument — z čísel v něm se to
   // odvodit nedá — takže v `--json` ta věta nemizí, jen jde na chybový výstup.
-  note("U bankovních výpisů je to odhad, jejich cena se počítá po třech stranách.");
+  note("U bankovních výpisů a dokladů nad 10 stran je to odhad, jejich cena se počítá podle stran.");
 
   if (jsonMode) printJson(state);
 }
@@ -968,6 +968,10 @@ const CONTENT_TYPES: Record<string, string> = {
   png: "image/png",
   jpg: "image/jpeg",
   jpeg: "image/jpeg",
+  // Tentýž JPEG pod názvy, které dává Windows a Outlook nebo starší programy.
+  jfif: "image/jpeg",
+  jpe: "image/jpeg",
+  jif: "image/jpeg",
   webp: "image/webp",
   heic: "image/heic",
   heif: "image/heif",
@@ -1137,9 +1141,13 @@ async function cmdUpload(
 
   const uploaded = prepared.uploads.length - failed.size;
   if (uploaded === 0) {
-    // Čekat na dávku, o které víme, že do ní nic nedorazilo, by znamenalo
-    // sledovat ukazatel až do úklidu po 30 minutách. Kredit se vrátí sám.
-    fail("nenahrál se ani jeden soubor, kredity se vrátí automaticky", "cli_upload_failed");
+    // Čekat by znamenalo sledovat ukazatel až do úklidu po 30 minutách.
+    // Jisté to ale není: odpověď úložiště se mohla ztratit, nebo první běh se
+    // stejným klíčem prošel a adresy mezitím vypršely. Proto id dávky.
+    fail(
+      `nahrání se u žádného souboru nepotvrdilo. Než to zkusíte znovu, ověřte dávku: ctenifaktur status ${prepared.batchId}. Za soubory, které nedorazily, se kredity vrátí automaticky`,
+      "cli_upload_failed",
+    );
   }
 
   // Zahodit se to nesmí ani v `--json`: je to jediné místo, kde id dávky zazní
@@ -1399,8 +1407,8 @@ Příkazy:
 
   credits
     Kolik dokladů kancelář ještě zpracuje, rozpadlé na tarifní kvótu a
-    kredity. Kvóta se obnovuje k uvedenému datu, kredity ne. U výpisů je to
-    odhad, jejich cena se počítá za každé započaté tři strany.
+    kredity. Kvóta se obnovuje k uvedenému datu, kredity ne. U výpisů
+    a dokladů nad 10 stran je to odhad, jejich cena se počítá podle stran.
 
   documents [--unit <id>] [--page <číslo>] [--limit <počet>]
     Vypíše uložené doklady od nejnovějších, i bez id dávky. Výpis obsahuje
@@ -1409,9 +1417,14 @@ Příkazy:
 
   upload <soubor...> [--unit <id>] [--idempotency-key <klíč>]
     Nahraje soubory a počká na vytěžení. U každého vypíše id vzniklých
-    dokladů; z jednoho souboru jich může vzniknout víc. Bez --unit zůstanou
-    doklady nezařazené a jednotku jim přiřadíte v aplikaci.
-    Nahrání stojí kredit za každý vytěžený doklad.
+    dokladů. Ze skenu s více doklady na jedné straně jich vznikne víc. PDF
+    s několika fakturami za sebou se přečte jako jeden doklad, proto ho předem
+    rozdělte. Bez --unit zůstanou doklady nezařazené a jednotku jim přiřadíte
+    v aplikaci.
+    Nahrání stojí kredit za každý vytěžený doklad. Doklad nad 10 stran stojí
+    navíc kredit za každé další započaté 3 strany (24 stran = 6 kreditů).
+    Doklad přečtený z ISDOC nebo jiného XML vloženého v PDF stojí vždy
+    1 kredit, Pohoda XML stojí kredit za každých započatých 10 faktur.
 
   upload-statement <soubor...> [--unit <id>] [--idempotency-key <klíč>]
     Nahraje bankovní výpisy a počká na vytěžení. Bere PDF, obrázek nebo CSV
@@ -1494,7 +1507,7 @@ Přihlášení:
   0600 do ~/.config/ctenifaktur/credentials.json, zvlášť pro každou adresu API,
   a v aplikaci ho najdete pojmenovaný podle tohohle stroje v sekci Tým a
   nastavení, část API klíče. Tam ho taky zneplatníte.
-  Vydat klíč smí jen správce kanceláře a jen v placeném tarifu.
+  K vydání klíče stačí oprávnění spravovat tým, v každém tarifu i v bezplatném.
   Do CI nebo do kontejneru vydejte klíč v aplikaci ručně a předejte ho
   proměnnou CF_API_KEY nebo rourou do ctenifaktur login.
 
@@ -1510,6 +1523,10 @@ Návratové kódy:
 Limity:
   25 MB na soubor, 300 souborů na dávku, 100 dokladů na stránku seznamu,
   500 dokladů na jeden export dokladů a 100 výpisů na jeden export výpisů.
+  PDF s dokladem smí mít nejvýš 40 stran a Pohoda XML nejvýš 500 faktur.
+  Větší soubor rozdělte, jinak skončí chybou processing_failed. Nic se za něj
+  neúčtuje. Limit stran neplatí pro výpisy ani pro PDF, u kterého údaje
+  přečteme z vloženého ISDOC nebo jiného XML.
 
 Limit požadavků:
   Počítá se na klíč a minutu. Když se vyčerpá, CLI počká podle hlavičky
@@ -1519,7 +1536,10 @@ Limit požadavků:
 
 Opakované spuštění:
   Ze skriptu nebo z cronu předejte vlastní --idempotency-key a při opakování
-  použijte tentýž. Jinak se doklady zpracují a zaplatí podruhé.
+  použijte tentýž. Jinak se doklady zpracují a zaplatí podruhé. Klíč platí
+  24 hodin, adresy pro nahrání jen 15 minut. Opakování po 15 minutách skončí
+  chybou cli_upload_failed, i když první běh prošel. Než zvolíte nový
+  klíč, ověřte dávku z té chyby příkazem ctenifaktur status <id-dávky>.
 
 Dokumentace:
   https://ctenifaktur.cz/napoveda/api/pripojeni-pres-api

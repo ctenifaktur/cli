@@ -54,12 +54,21 @@ one command with no document at all: it stays prose and goes to stderr.
 ## Rules
 
 **Confirm before uploading.** Each extracted document costs a credit, and one
-PDF can hold several invoices, so a 30-file batch can cost more than 30 credits.
-List the files for the user and wait for a yes. Never upload a directory you
-have not enumerated. `ctenifaktur credits` says what is left before you spend
-it: the plan half of that number resets at the date it prints, the credit half
-does not. For bank statements it is an estimate, because they cost one credit
-per three pages started and the page count is known only during processing.
+scan can hold several receipts, so a 30-file batch can cost more than 30
+credits. A document longer than 10 pages costs one more credit per three pages
+started beyond the tenth, so 24 pages are 6. Data read from an ISDOC or other
+XML file embedded in the PDF costs one credit at any length. A Pohoda XML file
+costs one credit per ten invoices started. List the files for the user and wait
+for a yes. Never upload a directory you have not enumerated. `ctenifaktur
+credits` says what is left before you spend it: the plan half of that number
+resets at the date it prints, the credit half does not. For bank statements and
+documents longer than 10 pages it is an estimate, because the page count is
+known only during processing.
+
+**Split a PDF with several invoices first.** Only a scan with several documents
+on one page is split for you. A PDF with one invoice after another is read as a
+single document, so 30 invoices come back as one wrong document, priced by its
+pages. Send one file per invoice.
 
 **Never re-upload to recover.** `upload` can block for up to 30 minutes, so a
 tool timeout or a dropped connection kills it more often than any other
@@ -111,16 +120,20 @@ the user fills the price in the app.
 
 **Idempotency.** Each run generates a fresh key, which covers a retried network
 call but not you running the command twice. If the upload is scheduled or you
-may retry it, pass `--idempotency-key` yourself and reuse the same value.
+may retry it, pass `--idempotency-key` yourself and reuse the same value with
+the same files and `--unit`. The key protects for 24 hours; after that the same
+command uploads and bills again. The upload addresses behind it last only 15
+minutes. A re-run between the two ends as `cli_upload_failed` even when the
+first run went through, and its message carries the batch id: check it with
+`status` before you choose a new key.
 
 **No key.** Have the user run `ctenifaktur login` and wait. It opens a browser
 and issues the key there, so they do not need to visit settings first. Issuing
-one needs the **Správce** role and a paid plan (`plan_required` means the free
-plan); a colleague without that role has to ask an admin. The key then lives
-under **Tým a nastavení → API klíče**, named after their machine, which is where
-they revoke it. Never put a key in a command line, a file you write, or a
-commit: the whole point of `login` is that the secret never passes through
-either.
+one needs the permission to manage the team, on any plan including the free one;
+a colleague without it has to ask an admin. The key then lives under **Tým a
+nastavení → API klíče**, named after their machine, which is where they revoke
+it. Never put a key in a command line, a file you write, or a commit: the whole
+point of `login` is that the secret never passes through either.
 
 **Find an existing document without a batch id.** Use
 `ctenifaktur --json documents`. It returns stored-document metadata from newest
@@ -138,18 +151,32 @@ uctenka.pdf: selhalo (source_rejected)  this file failed, the rest ran on
 Stav dávky: completed_with_failures
 ```
 
-The code in brackets says what to do next. `source_rejected` means the same file
-will fail the same way, so do not re-send it. `insufficient_credits` is bank
-statements only: their price is per page and is settled during processing, so
-nothing was charged for that file, and it goes through once the office tops up.
+When the whole command ends with `insufficient_credits` and prints no batch, the
+upload was refused before it started: the office has less than one credit per
+file. Nothing was uploaded or charged, so after a top-up run the same command
+again, with the same `--idempotency-key` if you passed one.
+
+The code in brackets says what to do next:
+
+- `source_rejected`: the same file will fail the same way, so do not re-send it.
+- `insufficient_credits`: the office cannot afford this bank statement or
+  document longer than 10 pages. Nothing was charged. Once it tops up, upload
+  that one file again, with a fresh `--idempotency-key` if you pass one.
+- `processing_failed`: nothing was charged. A PDF longer than 40 pages always
+  ends here, so split it. So does a Pohoda XML file with more than 500 invoices,
+  or one the office cannot afford in full. Bank statements and data read from an
+  embedded XML file have no page limit.
 
 A `neúplné` line on stderr means the upload worked but the file held more
 invoices than came out, and the two counts want opposite responses:
 `nezpracováno` (discarded) are invoices that were recognised but never
-processed, usually because credits ran out, and re-uploading gets them. `bez
-vytěžených dat` (unparsed) are ones nothing could be read from, where
-re-uploading the same file burns credits for the same result. Either way say so,
-because the batch otherwise reads as finished.
+processed, usually because credits ran out. They were not charged. After a
+top-up, upload just the part of the file that holds them: sending the whole file
+again also extracts and bills the ones that did come out, and stores them twice.
+A scan with more than 100 documents on it also ends here even with credits left,
+and that one has to be split. `bez vytěžených dat` (unparsed) are ones nothing
+could be read from, where re-uploading the same file burns credits for the same
+result. Either way say so, because the batch otherwise reads as finished.
 
 ### The same batch under `--json`
 
@@ -197,8 +224,9 @@ OpenAPI document. `http_<status>` means the response carried no error envelope
 at all, almost always a gateway `502`/`503` in front of the app — treat it as a
 transient outage, not as a rejected request. Codes prefixed `cli_` come from the
 CLI itself: `cli_usage` (you called it wrong), `cli_not_logged_in`,
-`cli_file_not_found`, `cli_upload_failed` (nothing reached storage, nothing was
-charged), `cli_timeout` and `cli_network`, `cli_unexpected`.
+`cli_file_not_found`, `cli_upload_failed` (no upload was confirmed;
+the batch may still have gone through, so check the id from the message with
+`status` before you upload again), `cli_timeout` and `cli_network`, `cli_unexpected`.
 
 `cli_timeout` and `cli_network` on an `upload` mean the batch may well still be
 running: recover it with `status`, using the batch id from the `Dávka` line on

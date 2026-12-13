@@ -39,7 +39,7 @@ Přihlášeno ke kanceláři Tichá linka.
 Klíč uložen do /Users/you/.config/ctenifaktur/credentials.json.
 ```
 
-`login` opens a browser and mints the key for you. You compare the code against what the page shows, pick the office and what the CLI may do, and the key is created only then — nothing is ever pasted into a terminal. Issuing a key needs the **Správce** role and a paid plan; the key appears in the app under **Tým a nastavení → API klíče** named after this machine, which is also where you revoke it.
+`login` opens a browser and mints the key for you. You compare the code against what the page shows, pick the office and what the CLI may do, and the key is created only then — nothing is ever pasted into a terminal. Issuing a key needs the permission to manage the team, on any plan including the free one; the key appears in the app under **Tým a nastavení → API klíče** named after this machine, which is also where you revoke it.
 
 `--no-browser` prints the address instead of opening anything, which is what you want over SSH.
 
@@ -94,7 +94,7 @@ $ ctenifaktur export e48428a7-52af-4dc2-981f-dfba661a71ae \
 import.xml
 ```
 
-`upload` blocks until extraction finishes and prints the document ids for each file. One file can produce several documents when it holds several invoices. Every extracted document costs a credit.
+`upload` blocks until extraction finishes and prints the document ids for each file. A scan with several receipts on one page produces several documents. A PDF with one invoice after another does not: it is read as a single document, so split it first. Every extracted document costs a credit. A document longer than 10 pages costs another credit per three pages started beyond the tenth, so 24 pages are 6 credits. Data read from an ISDOC or other XML file embedded in the PDF always costs one credit, and a Pohoda XML file costs one credit per ten invoices started. The page count is only known during processing: a long document the office cannot afford ends as `insufficient_credits` and nothing is charged for it.
 
 Bank statements are a separate pair of commands, not a flag:
 
