@@ -172,9 +172,10 @@ invoices than came out, and the two counts want opposite responses:
 `nezpracováno` (discarded) are invoices that were recognised but never
 processed, usually because credits ran out. They were not charged. The count
 also covers invoices left out when an error stopped processing partway through
-the file; the office then pays only for the invoices that were stored. After a
-top-up, or right away after an error, upload just the part of the file that
-holds them: sending the whole file
+the file; the office then pays only for the invoices that were stored. The
+output does not say which cause applied, so upload just the part of the file
+that holds them right away, and wait for a top-up only when that upload returns
+`insufficient_credits`. Sending the whole file
 again also extracts and bills the ones that did come out, and stores them twice.
 A scan with more than 100 documents on it also ends here even with credits left,
 and that one has to be split. `bez vytěžených dat` (unparsed) are ones nothing
