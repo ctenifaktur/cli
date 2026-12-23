@@ -52,7 +52,7 @@ describe("login přes prohlížeč", () => {
       // `note()` u každého jiného příkazu. Že se to pod `--json` překlopí na
       // chybový, hlídá test níž.
       assert.match(result.stdout, /U B Y 7 - Y Q R 2/);
-      assert.match(result.stdout, /pripojeni-cli\?kod=UBY7-YQR2/);
+      assert.match(result.stdout, /pripojeni-cli\s/);
       assert.match(result.stdout, /Tichá linka/);
       assert.equal(stub.received.devicePolls, 2);
     } finally {

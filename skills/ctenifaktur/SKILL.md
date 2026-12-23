@@ -11,8 +11,8 @@ ctenifaktur login               # opens a browser, mints the key, stores it 0600
 ```
 
 `login` is the user's to run, not yours: it opens a browser, shows a
-verification code they have to compare, and waits for them to pick an office and
-approve. It blocks until they do, so do not run it in the background and do not
+verification code they have to type into the page, and waits for them to pick an
+office and approve. It blocks until they do, so do not run it in the background and do not
 run it with a key you invented or found in a file. If the user is not logged in,
 ask them to run it and stop. In CI, `CF_API_KEY` wins over the stored key, so a
 pipeline needs no login at all.

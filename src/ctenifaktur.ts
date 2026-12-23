@@ -453,7 +453,7 @@ async function readSecretFromPipe(): Promise<string> {
  * Přihlášení přes prohlížeč, jak ho zná `gh auth login` a spol.
  *
  * Nahrazuje ruční kolečko „vydej klíč v aplikaci, zkopíruj, vlož sem". CLI si
- * řekne o kód, ukáže ho a otevře prohlížeč; člověk tam kód porovná, vybere
+ * řekne o kód, ukáže ho a otevře prohlížeč; člověk ho tam opíše, vybere
  * kancelář a oprávnění, a klíč vznikne až v tu chvíli. Do terminálu se tedy
  * nikdy nevkládá nic z toho, co by se dalo přečíst přes rameno nebo vylovit
  * z historie shellu.
@@ -473,7 +473,6 @@ interface DeviceStart {
   userCode: string;
   deviceCode: string;
   verificationUri: string;
-  verificationUriComplete: string;
   expiresIn: number;
   interval: number;
 }
@@ -633,11 +632,11 @@ async function loginViaBrowser(noBrowser: boolean): Promise<DevicePoll> {
   note("");
 
   if (noBrowser) {
-    note(`Otevřete v prohlížeči: ${start.verificationUriComplete}`);
+    note(`Otevřete v prohlížeči a opište tam kód: ${start.verificationUri}`);
   } else {
-    openBrowser(start.verificationUriComplete);
-    note("Otevíráme prohlížeč, potvrďte tam, že kód souhlasí.");
-    note(`Kdyby se neotevřel: ${start.verificationUriComplete}`);
+    openBrowser(start.verificationUri);
+    note("Otevíráme prohlížeč, opište tam kód.");
+    note(`Kdyby se neotevřel: ${start.verificationUri}`);
   }
   note("");
 
@@ -1390,9 +1389,9 @@ Nahrání dokladů a stažení exportů z příkazové řádky.
 
 Příkazy:
   login [--key] [--no-browser]
-    Vypíše ověřovací kód a otevře prohlížeč. Tam kód porovnáte, vyberete
+    Vypíše ověřovací kód a otevře prohlížeč. Tam kód opíšete, vyberete
     kancelář a co smí CLI dělat; klíč vznikne až po potvrzení a CLI si ho
-    vyzvedne samo. Nic se nikam nevkládá.
+    vyzvedne samo. Klíč se nikam nevkládá.
     --no-browser prohlížeč neotevře, jen vypíše adresu; hodí se přes SSH.
     --key přepne na starou cestu a zeptá se na klíč vydaný ručně v aplikaci.
     Při psaní se klíč nevypisuje a nezůstane v historii shellu. Ze skriptu
