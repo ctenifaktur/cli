@@ -510,8 +510,8 @@ async function apiAnonymous<T>(path: string, body: unknown): Promise<T> {
 /**
  * Rámeček kolem kódu.
  *
- * Kód se porovnává očima proti tomu, co ukazuje prohlížeč, takže má být to
- * jediné, co v terminálu vyčnívá. Počítá se v kódových bodech, ne v bajtech:
+ * Kód odsud člověk opisuje do prohlížeče, takže má být to jediné, co
+ * v terminálu vyčnívá. Počítá se v kódových bodech, ne v bajtech:
  * `Ověřovací` má diakritiku a `length` na bufferu by rámeček rozhodil.
  */
 function boxed(lines: string[]): string {
