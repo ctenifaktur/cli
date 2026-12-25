@@ -60,6 +60,30 @@ describe("upload", () => {
     );
   });
 
+  test("a Komerční banka BEST statement is declared as octet-stream", { timeout: TIMEOUT }, async () => {
+    // Stejný typ posílá aplikace; bez záznamu by výpis odešel jako PDF.
+    const dir = await tempDir();
+    const names = ["vypis.okm", "VYPIS.KMO"];
+    const files = await Promise.all(names.map((name) => writeFixture(dir, name)));
+
+    const stub = await startStub({
+      documents: {
+        batchId: "batch-1",
+        uploads: names.map((fileName, i) => ({ uploadId: `u${i}`, fileName })),
+      },
+      batches: [{ id: "batch-1", status: "completed", counts: {}, uploads: [] }],
+    });
+
+    await runCli(["upload-statement", ...files], stub);
+    await stub.close();
+
+    assert.deepEqual(stub.received.preparedPaths, ["/api/v1/bank-statements"]);
+    assert.deepEqual(
+      stub.received.prepared[0].files.map((file) => [file.fileName, file.contentType]),
+      names.map((name) => [name, "application/octet-stream"]),
+    );
+  });
+
   test("a failed file does not drag down a namesake in another directory", { timeout: TIMEOUT }, async () => {
     const dir = await tempDir();
     await writeFixture(dir, "doklady/leden/faktura.pdf");

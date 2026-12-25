@@ -983,6 +983,10 @@ const CONTENT_TYPES: Record<string, string> = {
   // odmítne s `unsupported_file_type`, což je správná odpověď — fakturou CSV
   // report není.
   csv: "text/csv",
+  // Jen pro výpisy: soubor BEST z Komerční banky. Vlastní MIME nemá, server ho
+  // pozná podle přípony a mezi doklady ho odmítne.
+  okm: "application/octet-stream",
+  kmo: "application/octet-stream",
 };
 
 /**
@@ -1427,9 +1431,10 @@ Příkazy:
     1 kredit, Pohoda XML stojí kredit za každých započatých 10 faktur.
 
   upload-statement <soubor...> [--unit <id>] [--idempotency-key <klíč>]
-    Nahraje bankovní výpisy a počká na vytěžení. Bere PDF, obrázek nebo CSV
-    report z platební brány; z jednoho souboru může vzniknout víc výpisů.
-    Zpracování stojí kredit za každé započaté 3 strany, CSV report 1 kredit.
+    Nahraje bankovní výpisy a počká na vytěžení. Bere PDF, obrázek, CSV
+    report z platební brány nebo výpis Komerční banky ve formátu BEST
+    (.okm, .kmo); z jednoho souboru může vzniknout víc výpisů. Zpracování
+    stojí kredit za každé započaté 3 strany, CSV report i soubor BEST 1 kredit.
     Vlastní příkaz schválně: kdyby to byl přepínač u upload, zapomenout ho by
     znamenalo nechat výpis vytěžit jako fakturu.
 
