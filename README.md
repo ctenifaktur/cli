@@ -100,13 +100,13 @@ Bank statements are a separate pair of commands, not a flag:
 
 ![Bank statement demo](docs/demo-statements.gif)
 
-They take PDFs, images, payment-gateway CSV reports and Komerční banka statements in the BEST format (`.okm`, `.kmo`), and export to GPC or SEPA XML (camt.053). A statement costs one credit per three pages started, a CSV report or a BEST file one credit; the page count is only known during processing, so the final price is not settled at upload time.
+They take PDFs, images, payment-gateway CSV reports and Komerční banka statements in the BEST format (`.okm`, `.kmo`), and export to GPC or SEPA XML (camt.053). A statement costs one credit per three pages started, a CSV report or a BEST file one credit; the page count is only known during processing, so the final price is not settled at upload time. A statement can have at most 300 pages; a longer one ends as `processing_failed` and costs nothing, so download a shorter period from the bank.
 
 One caveat for gateway reports: a gateway does not print an account number, and both export formats require one. Such a statement uploads and bills fine, then `export-statement` fails with `invalid_request` on `header.accountNumber` — the account has to be filled in in the web app first, which no command here can do.
 
 Separate commands rather than `upload --statement` on purpose: forgetting the flag would send a statement down the invoice pipeline, where it is accepted, billed, and exported as an invoice from the bank with every amount zero. A command you have to name cannot be forgotten.
 
-The key needs the matching permissions. Statement commands want a key issued with **Číst bankovní výpisy** / **Nahrávat bankovní výpisy** ticked; a key issued only for documents answers `insufficient_scope`. Permissions cannot be changed on an existing key, so widen it by issuing a new one.
+The key needs the matching permissions, and only **Číst doklady** is ticked to start with. `upload` wants **Nahrávat doklady**. Statement commands want a key issued with **Číst bankovní výpisy** / **Nahrávat bankovní výpisy** ticked; a key without them answers `insufficient_scope`. Permissions cannot be changed on an existing key, so widen it by issuing a new one.
 
 The exit code is `0` only when the whole batch succeeded. A partial run exits `1`, so a script or a cron job cannot mistake it for a clean one, and `status` follows the same rule once the batch is finished.
 

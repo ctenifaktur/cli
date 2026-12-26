@@ -1392,6 +1392,8 @@ Příkazy:
     Vypíše ověřovací kód a otevře prohlížeč. Tam kód opíšete, vyberete
     kancelář a co smí CLI dělat; klíč vznikne až po potvrzení a CLI si ho
     vyzvedne samo. Klíč se nikam nevkládá.
+    Předem je zaškrtnuté jen čtení dokladů. Nahrávání a výpisy zaškrtněte
+    hned, vydanému klíči oprávnění přidat nejde.
     --no-browser prohlížeč neotevře, jen vypíše adresu; hodí se přes SSH.
     --key přepne na starou cestu a zeptá se na klíč vydaný ručně v aplikaci.
     Při psaní se klíč nevypisuje a nezůstane v historii shellu. Ze skriptu
@@ -1528,9 +1530,10 @@ Limity:
   25 MB na soubor, 300 souborů na dávku, 100 dokladů na stránku seznamu,
   500 dokladů na jeden export dokladů a 100 výpisů na jeden export výpisů.
   PDF s dokladem smí mít nejvýš 40 stran a Pohoda XML nejvýš 500 faktur.
-  Větší soubor rozdělte, jinak skončí chybou processing_failed. Nic se za něj
-  neúčtuje. Limit stran neplatí pro výpisy ani pro PDF, u kterého údaje
-  přečteme z vloženého ISDOC nebo jiného XML.
+  PDF s výpisem smí mít nejvýš 300 stran.
+  Větší soubor rozdělte, u výpisu stáhněte z banky kratší období, jinak skončí
+  chybou processing_failed. Nic se za něj neúčtuje. Limit stran neplatí pro
+  PDF, u kterého údaje přečteme z vloženého ISDOC nebo jiného XML.
 
 Limit požadavků:
   Počítá se na klíč a minutu. Když se vyčerpá, CLI počká podle hlavičky

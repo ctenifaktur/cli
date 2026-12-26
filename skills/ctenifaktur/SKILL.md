@@ -12,7 +12,11 @@ ctenifaktur login               # opens a browser, mints the key, stores it 0600
 
 `login` is the user's to run, not yours: it opens a browser, shows a
 verification code they have to type into the page, and waits for them to pick an
-office and approve. It blocks until they do, so do not run it in the background and do not
+office and approve. Only **Číst doklady** is ticked to start with, so before they
+run it tell them which other permissions the task needs: **Nahrávat doklady** for
+`upload`, **Číst bankovní výpisy** and **Nahrávat bankovní výpisy** for the
+statement commands. An issued key cannot be widened. The command blocks until
+they approve, so do not run it in the background and do not
 run it with a key you invented or found in a file. If the user is not logged in,
 ask them to run it and stop. In CI, `CF_API_KEY` wins over the stored key, so a
 pipeline needs no login at all.
@@ -166,8 +170,9 @@ The code in brackets says what to do next:
   that one file again, with a fresh `--idempotency-key` if you pass one.
 - `processing_failed`: nothing was charged. A PDF longer than 40 pages always
   ends here, so split it. So does a Pohoda XML file with more than 500 invoices,
-  or one the office cannot afford in full. Bank statements and data read from an
-  embedded XML file have no page limit.
+  or one the office cannot afford in full. A bank statement longer than 300 pages
+  ends here too: have the user download a shorter period from the bank. Data read
+  from an embedded XML file has no page limit.
 
 A `neúplné` line on stderr means the upload worked but the file held more
 invoices than came out, and the two counts want opposite responses:
