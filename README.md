@@ -100,7 +100,7 @@ Bank statements are a separate pair of commands, not a flag:
 
 ![Bank statement demo](docs/demo-statements.gif)
 
-They take PDFs, images and payment-gateway CSV reports, and export to GPC or SEPA XML (camt.053). A statement costs one credit per three pages started, a CSV report one credit; the page count is only known during processing, so the final price is not settled at upload time.
+They take PDFs, images, payment-gateway CSV reports and Komerční banka statements in the BEST format (`.okm`, `.kmo`), and export to GPC or SEPA XML (camt.053). A statement costs one credit per three pages started, a CSV report or a BEST file one credit; the page count is only known during processing, so the final price is not settled at upload time.
 
 One caveat for gateway reports: a gateway does not print an account number, and both export formats require one. Such a statement uploads and bills fine, then `export-statement` fails with `invalid_request` on `header.accountNumber` — the account has to be filled in in the web app first, which no command here can do.
 
