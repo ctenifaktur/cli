@@ -1337,8 +1337,26 @@ interface ExportWarnings {
   statementNumberCollision?: true;
 }
 
-/** Soubor je v tu chvíli hotový, takže nečitelná hlavička nesmí shodit příkaz. */
-function readExportWarnings(headers: Headers): ExportWarnings {
+/**
+ * „Faktura #2“ i „KASTNER Stereo, faktura #2“ je doklad, „Položka #2“ je řádek
+ * dokladu. Neznámé slovo proto zůstává, jak je: cizí id by poslalo opravu jinam.
+ */
+const DOCUMENT_ORDER =
+  /^((?:Faktura|Doklad|Pokladní doklad|(?:Vystavená |Přijatá )?[Oo]bjednávka|Závazek|Pohledávka|[^#:,]+, faktura) )#(\d+)(?=[:,])/;
+
+/** Místo pořadí v požadavku ukáže id dokladu, na kterém jde upozornění dohledat. */
+function nameDocument(text: string, ids: string[]): string {
+  return text.replace(DOCUMENT_ORDER, (prefix, label: string, order: string) => {
+    const id = ids[Number(order) - 1];
+    return id === undefined ? prefix : `${label}${id}`;
+  });
+}
+
+/**
+ * `ids` jsou ta, která odešla v požadavku, ve stejném pořadí. Soubor je v tu
+ * chvíli hotový, takže nečitelná hlavička nesmí shodit příkaz.
+ */
+function readExportWarnings(headers: Headers, ids: string[]): ExportWarnings {
   const result: ExportWarnings = {};
   if (headers.get("x-statement-number-collision") === "true") result.statementNumberCollision = true;
 
@@ -1353,7 +1371,9 @@ function readExportWarnings(headers: Headers): ExportWarnings {
   }
   result.warningCount = Number(count);
   result.warnings = Array.isArray(texts)
-    ? texts.filter((text): text is string => typeof text === "string")
+    ? texts
+        .filter((text): text is string => typeof text === "string")
+        .map((text) => nameDocument(text, ids))
     : [];
   return result;
 }
@@ -1363,11 +1383,7 @@ function printExportWarnings(result: ExportWarnings): void {
   const { warningCount = 0, warnings = [], statementNumberCollision } = result;
   const lines: string[] = [];
   if (warningCount > 0) {
-    // „Faktura #9“ se čte jako číslo dokladu, server tím ale myslí pořadí id.
-    const order = warnings.some((text) => /^\p{L}+ #\d/u.test(text))
-      ? ", „#1“ na začátku řádku je první id v příkazu"
-      : "";
-    lines.push(`Upozornění k exportu (${warningCount})${order}:`);
+    lines.push(`Upozornění k exportu (${warningCount}):`);
     // Texty nesou údaje z dokladu, řídicí znaky z nich do terminálu nepatří.
     for (const text of warnings) lines.push(`  - ${text.replace(/\p{Cc}+/gu, " ")}`);
     const missing = warningCount - warnings.length;
@@ -1401,6 +1417,9 @@ async function cmdExport(
     );
   }
 
+  // Server opakovaná id vynechá a doklady v upozorněních čísluje až potom.
+  const uniqueIds = [...new Set(ids)];
+
   // Doklady i výpisy mají vlastní endpoint a vlastní jméno pole. Poslat id
   // výpisů do exportu dokladů by skončilo na `not_found`, protože jsou to dvě
   // oddělené sady id.
@@ -1409,7 +1428,7 @@ async function cmdExport(
     {
       method: "POST",
       body: JSON.stringify(
-        isStatement ? { statementIds: ids, format } : { documentIds: ids, format },
+        isStatement ? { statementIds: uniqueIds, format } : { documentIds: uniqueIds, format },
       ),
     },
   );
@@ -1428,7 +1447,7 @@ async function cmdExport(
   // ne JSON. Dokument proto nese jen to, co operace vyrobila: kam se zapsalo
   // a upozornění z hlaviček. `format` a id by jen vrátily volajícímu jeho
   // vlastní argumenty.
-  const warnings = readExportWarnings(response.headers);
+  const warnings = readExportWarnings(response.headers, uniqueIds);
   if (jsonMode) return printJson({ file: target, ...warnings });
   printExportWarnings(warnings);
   console.log(target);

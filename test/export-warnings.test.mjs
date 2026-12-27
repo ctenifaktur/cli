@@ -23,7 +23,7 @@ async function run(args, headers) {
   await stub.close();
   assert.equal(result.code, 0);
   assert.equal(await readFile(join(cwd, "export.xml"), "utf8"), "<x/>");
-  return result;
+  return { ...result, sent: stub.received.exports[0].body };
 }
 
 const EXPORT = ["export", "d1", "--format", "pohoda"];
@@ -34,8 +34,8 @@ describe("export warnings", () => {
     [
       "every text arrived",
       { "X-Export-Warning-Count": "2", "X-Export-Warnings": encode(["Faktura #1: chybí kurz.", "Příliš žluťoučký kůň."]) },
-      "Upozornění k exportu (2), „#1“ na začátku řádku je první id v příkazu:\n  - Faktura #1: chybí kurz.\n  - Příliš žluťoučký kůň.\n",
-      { warningCount: 2, warnings: ["Faktura #1: chybí kurz.", "Příliš žluťoučký kůň."] },
+      "Upozornění k exportu (2):\n  - Faktura d1: chybí kurz.\n  - Příliš žluťoučký kůň.\n",
+      { warningCount: 2, warnings: ["Faktura d1: chybí kurz.", "Příliš žluťoučký kůň."] },
     ],
     [
       "the server shortened the list",
@@ -71,6 +71,36 @@ describe("export warnings", () => {
       const result = await run(["--json", ...EXPORT], headers);
       assert.deepEqual(JSON.parse(result.stdout), { file: "export.xml", ...fields });
       assert.equal(result.stderr, "");
+    });
+  }
+
+  // The server drops repeated ids before it numbers the documents.
+  test("a repeated id does not move a warning to another document", async () => {
+    const headers = { "X-Export-Warning-Count": "1", "X-Export-Warnings": encode(["Faktura #2: chybí kurz."]) };
+    const args = ["export", "A", "A", "B", "--format", "pohoda"];
+    const prose = await run(args, headers);
+    assert.deepEqual(prose.sent.documentIds, ["A", "B"]);
+    assert.equal(prose.stderr, "Upozornění k exportu (1):\n  - Faktura B: chybí kurz.\n");
+    const json = await run(["--json", ...args], headers);
+    assert.deepEqual(JSON.parse(json.stdout).warnings, ["Faktura B: chybí kurz."]);
+  });
+
+  const prefixes = [
+    ["Pokladní doklad #1: chybí datum.", "Pokladní doklad d1: chybí datum."],
+    ["Vystavená objednávka #1: chybí datum.", "Vystavená objednávka d1: chybí datum."],
+    ["Faktura #1, položka #3: chybí cena.", "Faktura d1, položka #3: chybí cena."],
+    ["KASTNER Stereo, faktura #1: zahraniční DPH.", "KASTNER Stereo, faktura d1: zahraniční DPH."],
+    // A line item, an order nobody sent, and a number inside the sentence.
+    ["Položka #1 má pouze jednotkovou cenu.", "Položka #1 má pouze jednotkovou cenu."],
+    ["Položka #1: chybí cena.", "Položka #1: chybí cena."],
+    ["Faktura #0: chybí kurz.", "Faktura #0: chybí kurz."],
+    ["Faktura #2: chybí kurz.", "Faktura #2: chybí kurz."],
+    ["Zkontrolujte: Faktura #1: kurz.", "Zkontrolujte: Faktura #1: kurz."],
+  ];
+  for (const [text, shown] of prefixes) {
+    test(`${text} → ${shown}`, async () => {
+      const result = await run(EXPORT, { "X-Export-Warning-Count": "1", "X-Export-Warnings": encode([text]) });
+      assert.equal(result.stderr, `Upozornění k exportu (1):\n  - ${shown}\n`);
     });
   }
 
