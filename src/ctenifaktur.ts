@@ -1324,6 +1324,69 @@ async function cmdStatus(batchId?: string): Promise<void> {
   if (TERMINAL.has(batch.status) && batch.status !== "completed") process.exitCode = 1;
 }
 
+/**
+ * Upozornění k hotovému exportu. Tělo odpovědi je soubor, takže jdou
+ * v hlavičkách.
+ */
+interface ExportWarnings {
+  /** Bez hodnoty, když počet server neposlal: to není totéž co nula. */
+  warningCount?: number;
+  /** Může jich být míň než `warningCount`, server dlouhý seznam krátí od konce. */
+  warnings?: string[];
+  /** Jen `true`. Chybějící hlavička neznamená, že jsou čísla jedinečná. */
+  statementNumberCollision?: true;
+}
+
+/** Soubor je v tu chvíli hotový, takže nečitelná hlavička nesmí shodit příkaz. */
+function readExportWarnings(headers: Headers): ExportWarnings {
+  const result: ExportWarnings = {};
+  if (headers.get("x-statement-number-collision") === "true") result.statementNumberCollision = true;
+
+  const count = headers.get("x-export-warning-count");
+  if (!count || !/^\d+$/.test(count)) return result;
+
+  let texts: unknown;
+  try {
+    texts = JSON.parse(decodeURIComponent(headers.get("x-export-warnings") ?? "[]"));
+  } catch {
+    texts = [];
+  }
+  result.warningCount = Number(count);
+  result.warnings = Array.isArray(texts)
+    ? texts.filter((text): text is string => typeof text === "string")
+    : [];
+  return result;
+}
+
+/** Vypisuje na chybový výstup, na stdout zůstává jen jméno souboru. */
+function printExportWarnings(result: ExportWarnings): void {
+  const { warningCount = 0, warnings = [], statementNumberCollision } = result;
+  const lines: string[] = [];
+  if (warningCount > 0) {
+    // „Faktura #9“ se čte jako číslo dokladu, server tím ale myslí pořadí id.
+    const order = warnings.some((text) => /^\p{L}+ #\d/u.test(text))
+      ? ", „#1“ na začátku řádku je první id v příkazu"
+      : "";
+    lines.push(`Upozornění k exportu (${warningCount})${order}:`);
+    // Texty nesou údaje z dokladu, řídicí znaky z nich do terminálu nepatří.
+    for (const text of warnings) lines.push(`  - ${text.replace(/\p{Cc}+/gu, " ")}`);
+    const missing = warningCount - warnings.length;
+    if (missing > 0) {
+      lines.push(
+        warnings.length > 0
+          ? `  Další (${missing}) uvidíte při stejném exportu v aplikaci.`
+          : "  Znění uvidíte při stejném exportu v aplikaci.",
+      );
+    }
+  }
+  if (statementNumberCollision) {
+    lines.push(
+      "Upozornění: výpis v jiné měně má stejné číslo výpisu pro export. Pro každou měnu založte v účetním programu vlastní účet.",
+    );
+  }
+  if (lines.length > 0) writeAll(2, `${lines.join("\n")}\n`);
+}
+
 async function cmdExport(
   ids: string[],
   kind: UploadKind,
@@ -1362,10 +1425,12 @@ async function cmdExport(
   await writeFile(target, Buffer.from(await response.arrayBuffer()));
 
   // Export nemá odpověď, kterou by šlo propustit: endpoint vrací bajty souboru,
-  // ne JSON. Dokument proto nese jen ten jediný fakt, který operace vyrobila,
-  // tedy kam se zapsalo — `format` a id by jen vrátily volajícímu jeho vlastní
-  // argumenty.
-  if (jsonMode) return printJson({ file: target });
+  // ne JSON. Dokument proto nese jen to, co operace vyrobila: kam se zapsalo
+  // a upozornění z hlaviček. `format` a id by jen vrátily volajícímu jeho
+  // vlastní argumenty.
+  const warnings = readExportWarnings(response.headers);
+  if (jsonMode) return printJson({ file: target, ...warnings });
+  printExportWarnings(warnings);
   console.log(target);
 }
 
@@ -1450,6 +1515,8 @@ Příkazy:
     i KASTNER Stereo vracejí vždy jedno XML, ISDOC u jednoho dokladu soubor
     .isdoc a u více dokladů ZIP. KASTNER Stereo bere v jednom exportu jen
     jednu agendu: přijaté faktury, vydané faktury, nebo objednávky.
+    Upozornění k exportu jdou na chybový výstup. Soubor se přesto uloží
+    a návratový kód zůstává 0, před importem je ale projděte.
 
   export-statement <id-výpisu...> --format <gpc|sepa-xml> [--out <soubor>]
     Uloží hotový soubor s bankovními výpisy. Víc výpisů dá jeden soubor v obou
@@ -1457,6 +1524,8 @@ Příkazy:
     jednotce. Formát čísla účtu se bere z nastavení v aplikaci.
     Oba formáty vyžadují číslo účtu. Sestava z platební brány ho na sobě nemá,
     takže u ní export projde teprve po doplnění účtu v aplikaci.
+    Když má výpis v jiné měně stejné číslo výpisu pro GPC, vypíše upozornění
+    na chybový výstup.
 
 Přepínač pro celé CLI:
   --json
@@ -1473,8 +1542,11 @@ Přepínač pro celé CLI:
       documents            stránku { "documents", "total", "page", "limit" }
       status, upload,      celou dávku: status, counts a uploads[] s poli
       upload-statement     documentIds, incomplete a errorCode
-      export,              { "file": "..." }; ty endpointy vracejí soubor,
-      export-statement     ne JSON, takže dokument nese jen to, kam se zapsalo
+      export               { "file", "warningCount", "warnings": [...] };
+                           když je warningCount vyšší než počet textů, zbytek
+                           uvidíte při stejném exportu v aplikaci
+      export-statement     { "file" }, při stejném čísle výpisu v jiné měně
+                           navíc "statementNumberCollision": true
       login                { "apiUrl", "loggedIn": true, "accountingUnitCount" },
                            u přihlášení přes prohlížeč navíc "workspace"
       logout               { "apiUrl", "loggedIn": false }

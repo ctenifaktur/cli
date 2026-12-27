@@ -112,6 +112,17 @@ those lines and run `export` once per unit. `--format isdoc` returns a `.isdoc` 
 but a ZIP for several, so do not hand `--out` an `.isdoc` name for a
 multi-document export; `pohoda`, `money-s3`, `abra-flexi` and `kastner-stereo` always return one XML file.
 
+**Pass export warnings on.** `export` can succeed with warnings: the file is
+saved and the exit code is `0`, but the imported data may need a correction by
+hand. Tell the user every text before they import the file. The texts are on
+stderr, or in `warnings` under `--json`; `Faktura #2` is the second id you
+passed, so name the document. When `warningCount` is higher than the
+number of texts, the server shortened the list; the user sees the rest when
+exporting in the web app. On `export-statement --format gpc`, a warning, or
+`"statementNumberCollision": true`, means a statement in another currency has
+the same statement number, so the user needs a separate account per currency in the
+accounting program. A missing field does not prove the number is unique.
+
 **One Stereo agenda per export.** KASTNER Stereo imports a file into a single
 agenda, so `--format kastner-stereo` takes only received invoices, only issued
 invoices, or only orders of one direction. A mixed batch is refused with

@@ -91,6 +91,8 @@ Stav dávky: completed
 
 $ ctenifaktur export e48428a7-52af-4dc2-981f-dfba661a71ae \
     af668802-4304-4623-9ec4-fd89293e69e0 --format pohoda --out import.xml
+Upozornění k exportu (1), „#1“ na začátku řádku je první id v příkazu:
+  - Faktura #2: chybí číslo faktury
 import.xml
 ```
 
@@ -107,6 +109,8 @@ One caveat for gateway reports: a gateway does not print an account number, and 
 Separate commands rather than `upload --statement` on purpose: forgetting the flag would send a statement down the invoice pipeline, where it is accepted, billed, and exported as an invoice from the bank with every amount zero. A command you have to name cannot be forgotten.
 
 The key needs the matching permissions. Statement commands want a key issued with **Číst bankovní výpisy** / **Nahrávat bankovní výpisy** ticked; a key issued only for documents answers `insufficient_scope`. Permissions cannot be changed on an existing key, so widen it by issuing a new one.
+
+Export warnings go to standard error, so standard output carries only the file name. The file is saved anyway and the exit code stays `0`; read them before importing. `Faktura #2` is the second id on the command line. When the server had to shorten a long list, the last line says how many are missing, and the same export in the web app shows them all. `export-statement --format gpc` warns when a statement in another currency has the same statement number.
 
 The exit code is `0` only when the whole batch succeeded. A partial run exits `1`, so a script or a cron job cannot mistake it for a clean one, and `status` follows the same rule once the batch is finished.
 
@@ -139,7 +143,8 @@ The document is the response from the public `/api/v1`, passed through rather th
 | `documents` | `{"documents":[…],"total":…,"page":…,"limit":…}`, verbatim from `GET /documents` |
 | `status` | the batch, verbatim from `GET /batches/{id}` — `status`, `counts`, and `uploads[]` with `documentIds`, `incomplete` and `errorCode` |
 | `upload`, `upload-statement` | that same batch in that same shape, with the one overlay described below |
-| `export`, `export-statement` | `{"file":"import.xml"}` — the endpoint answers with the bytes of a file, not with JSON, so the only fact the run produced is where it wrote |
+| `export` | `{"file":"import.xml","warningCount":1,"warnings":["…"]}` — the endpoint answers with the bytes of a file, not with JSON, so the document says where it was written and what the export warned about. `warningCount` can be higher than the number of texts, because the server shortens a long list |
+| `export-statement` | `{"file":"vypis.gpc"}`, plus `"statementNumberCollision":true` when a statement in another currency has the same statement number for GPC. A missing field does not prove the number is unique |
 | `login` | `{"apiUrl":"…","loggedIn":true,"accountingUnitCount":1}`, plus `"workspace":{"id":…,"name":…}` when the browser flow issued the key |
 | `logout` | `{"apiUrl":"…","loggedIn":false}` |
 | `version` | `{"version":"…"}` — read from the installed `package.json`, so it is the build that is actually running |

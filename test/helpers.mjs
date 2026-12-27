@@ -33,7 +33,8 @@ export const CLI = join(here, "..", "dist", "ctenifaktur.js");
  * @param options.putStatus HTTP status per `uploadId` for the storage PUT,
  *   default 200. Use a 4xx to make an upload fail without any retry wait.
  * @param options.exportFile Bytes returned by either export endpoint, with the
- *   file name the CLI is supposed to take from `Content-Disposition`.
+ *   file name the CLI is supposed to take from `Content-Disposition` and any
+ *   extra response `headers`, which is where export warnings travel.
  * @param options.throttle How many first calls per endpoint (`batches`,
  *   `documents`, `export`) answer `429` with `Retry-After: 1` before the real
  *   response. `Infinity` never lets up. One second keeps the waiting real but
@@ -175,6 +176,7 @@ export async function startStub({
       res.writeHead(200, {
         "Content-Type": "application/octet-stream",
         "Content-Disposition": `attachment; filename="${exportFile?.filename ?? "export.bin"}"`,
+        ...exportFile?.headers,
       });
       return res.end(exportFile?.content ?? "");
     }
