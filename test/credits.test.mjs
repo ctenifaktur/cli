@@ -33,6 +33,6 @@ describe("credits", () => {
     assert.match(result.stdout, /Z tarifu business: 60/);
     assert.match(result.stdout, /extra: 12/);
     // Dlouhý doklad i výpis může stát víc než jeden kredit.
-    assert.match(result.stdout, /výpis v PDF víc podle počtu stran/);
+    assert.match(result.stdout, /Běžný doklad nebo výpis stojí 1 kredit, delší může stát víc/);
   });
 });

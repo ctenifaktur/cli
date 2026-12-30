@@ -820,7 +820,7 @@ async function cmdCredits(): Promise<void> {
   // Bez téhle věty by pětistránkový výpis vypadal jako jeden kredit. Z čísel
   // v odpovědi se cena odvodit nedá, takže v `--json` věta nemizí, jen jde na
   // chybový výstup.
-  note("Faktura do 10 stran stojí 1 kredit, delší doklad a výpis v PDF víc podle počtu stran.");
+  note("Běžný doklad nebo výpis stojí 1 kredit, delší může stát víc.");
 
   if (jsonMode) printJson(state);
 }
@@ -1491,8 +1491,8 @@ Příkazy:
 
   credits
     Kolik kreditů kanceláři zbývá, zvlášť z tarifu a extra. Ty z tarifu se
-    obnoví k uvedenému datu, extra ne. Faktura do 10 stran stojí 1 kredit,
-    delší doklad a výpis v PDF víc podle počtu stran.
+    obnoví k uvedenému datu, extra ne. Běžný doklad nebo výpis stojí
+    1 kredit, delší může stát víc.
 
   documents [--unit <id>] [--page <číslo>] [--limit <počet>]
     Vypíše uložené doklady od nejnovějších, i bez id dávky. Výpis obsahuje
