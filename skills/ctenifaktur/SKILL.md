@@ -174,10 +174,13 @@ The code in brackets says what to do next:
 - `insufficient_credits`: the office cannot afford this bank statement or
   document longer than 10 pages. Nothing was charged. Once it tops up, upload
   that one file again, with a fresh `--idempotency-key` if you pass one.
-- `processing_failed`: nothing was charged. A PDF longer than 40 pages always
-  ends here, so split it. So does a Pohoda XML file with more than 500 invoices,
-  or one the office cannot afford in full. Bank statements and data read from an
-  embedded XML file have no page limit.
+- `processing_failed`: usually nothing was charged. A file that was read without
+  a usable result is refunded only for the first few such files of the office a
+  day, so check that it is legible instead of sending it again and again. A PDF
+  longer than 40 pages always ends here and is not charged, so split it. So does
+  a Pohoda XML file with more than 500 invoices, or one the office cannot afford
+  in full. Bank statements and data read from an embedded XML file have no page
+  limit.
 
 A `neúplné` line on stderr means the upload worked but the file held more
 invoices than came out, and the two counts want opposite responses:
