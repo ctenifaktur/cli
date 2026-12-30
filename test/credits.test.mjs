@@ -27,12 +27,12 @@ describe("credits", () => {
     await stub.close();
 
     assert.equal(result.code, 0);
-    assert.match(result.stdout, /Zbývá 72 dokladů/);
-    // Obojí zvlášť: tarifní kvóta se k datu obnoví, kredity ne, takže velkou
+    assert.match(result.stdout, /Zůstatek: 72 kreditů/);
+    // Obojí zvlášť: kredity z tarifu se k datu obnoví, extra ne, takže velkou
     // dávku plánuje uživatel podle jiného čísla na začátku období než na konci.
-    assert.match(result.stdout, /tarif business: 60/);
-    assert.match(result.stdout, /kredity: 12/);
-    // Dlouhý doklad i výpis může stát víc než jeden kredit, počet dokladů je odhad.
-    assert.match(result.stdout, /výpisů a dokladů nad 10 stran je to odhad/);
+    assert.match(result.stdout, /Z tarifu business: 60/);
+    assert.match(result.stdout, /extra: 12/);
+    // Dlouhý doklad i výpis může stát víc než jeden kredit.
+    assert.match(result.stdout, /výpis v PDF víc podle počtu stran/);
   });
 });

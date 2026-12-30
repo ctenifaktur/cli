@@ -21,7 +21,7 @@ pipeline needs no login at all.
 ctenifaktur login [--key] [--no-browser]                     # get a key via the browser
 ctenifaktur logout                                           # forget it again
 ctenifaktur units                                            # accounting units
-ctenifaktur credits                                          # what the office can still process
+ctenifaktur credits                                          # credits the office has left
 ctenifaktur documents [--unit <id>] [--page <n>] [--limit <n>] # stored documents, no batch id needed
 ctenifaktur upload <file...> [--unit <id>]                   # upload, wait, print document ids
 ctenifaktur upload-statement <file...> [--unit <id>]         # same, for bank statements
@@ -60,10 +60,9 @@ started beyond the tenth, so 24 pages are 6. Data read from an ISDOC or other
 XML file embedded in the PDF costs one credit at any length. A Pohoda XML file
 costs one credit per ten invoices started. List the files for the user and wait
 for a yes. Never upload a directory you have not enumerated. `ctenifaktur
-credits` says what is left before you spend it: the plan half of that number
-resets at the date it prints, the credit half does not. For bank statements and
-documents longer than 10 pages it is an estimate, because the page count is
-known only during processing.
+credits` prints how many credits are left: those from the plan reset at the date
+it prints, the extra ones do not. What a bank statement or a document longer
+than 10 pages costs is known only during processing.
 
 **Split a PDF with several invoices first.** Only a scan with several documents
 on one page is split for you. A PDF with one invoice after another is read as a
