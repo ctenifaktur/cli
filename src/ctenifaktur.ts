@@ -794,21 +794,18 @@ interface Credits {
   periodEnd: string;
 }
 
-/**
- * Čeština chce tvar podle počtu. Zvlášť od `filesLabel`, protože tady jde
- * o doklady, ne o soubory, a z jednoho souboru jich vzniká víc.
- */
-function documentsLabel(count: number): string {
-  if (count === 1) return "1 doklad";
-  if (count > 1 && count < 5) return `${count} doklady`;
-  return `${count} dokladů`;
+/** Čeština chce tvar podle počtu. */
+function creditsLabel(count: number): string {
+  if (count === 1) return "1 kredit";
+  if (count > 1 && count < 5) return `${count} kredity`;
+  return `${count} kreditů`;
 }
 
 /**
- * Kolik toho kancelář ještě zpracuje.
+ * Kolik kreditů kanceláři zbývá.
  *
- * Rozpad na tarif a kredity není kosmetika: tarifní část se k datu obnoví,
- * kreditová ne. Kdo plánuje velkou dávku na začátku měsíce, počítá s něčím
+ * Rozpad na kredity z tarifu a extra není kosmetika: ty z tarifu se k datu
+ * obnoví, extra ne. Kdo plánuje velkou dávku na začátku měsíce, počítá s něčím
  * jiným než ten, kdo ji posílá poslední den období.
  */
 async function cmdCredits(): Promise<void> {
@@ -816,15 +813,14 @@ async function cmdCredits(): Promise<void> {
 
   if (!jsonMode) {
     const renews = new Date(state.periodEnd).toLocaleDateString("cs-CZ");
-    console.log(`Zbývá ${documentsLabel(state.remaining)}.`);
-    console.log(`Z toho tarif ${state.plan}: ${state.planRemaining} (obnoví se ${renews}), kredity: ${state.credits}.`);
+    console.log(`Zůstatek: ${creditsLabel(state.remaining)}.`);
+    console.log(`Z tarifu ${state.plan}: ${state.planRemaining} (obnoví se ${renews}), extra: ${state.credits}.`);
   }
 
-  // U výpisů a dokladů nad 10 stran je to odhad: cena se počítá podle stran a ty
-  // zjistí server až při zpracování. Bez téhle věty by pětistránkový výpis
-  // vypadal jako jeden doklad. Platí to i pro dokument — z čísel v něm se to
-  // odvodit nedá — takže v `--json` ta věta nemizí, jen jde na chybový výstup.
-  note("U bankovních výpisů a dokladů nad 10 stran je to odhad, jejich cena se počítá podle stran.");
+  // Bez téhle věty by pětistránkový výpis vypadal jako jeden kredit. Z čísel
+  // v odpovědi se cena odvodit nedá, takže v `--json` věta nemizí, jen jde na
+  // chybový výstup.
+  note("Běžný doklad nebo výpis stojí 1 kredit, delší může stát víc.");
 
   if (jsonMode) printJson(state);
 }
@@ -1494,9 +1490,9 @@ Příkazy:
     Vypíše účetní jednotky. Z prvního sloupce vezmete id pro --unit.
 
   credits
-    Kolik dokladů kancelář ještě zpracuje, rozpadlé na tarifní kvótu a
-    kredity. Kvóta se obnovuje k uvedenému datu, kredity ne. U výpisů
-    a dokladů nad 10 stran je to odhad, jejich cena se počítá podle stran.
+    Kolik kreditů kanceláři zbývá, zvlášť z tarifu a extra. Ty z tarifu se
+    obnoví k uvedenému datu, extra ne. Běžný doklad nebo výpis stojí
+    1 kredit, delší může stát víc.
 
   documents [--unit <id>] [--page <číslo>] [--limit <počet>]
     Vypíše uložené doklady od nejnovějších, i bez id dávky. Výpis obsahuje
