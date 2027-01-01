@@ -32,14 +32,14 @@ $ ctenifaktur login
   │   U B Y 7 - Y Q R 2   │
   └───────────────────────┘
 
-Otevíráme prohlížeč, potvrďte tam, že kód souhlasí.
-Kdyby se neotevřel: https://ctenifaktur.cz/pripojeni-cli?kod=UBY7-YQR2
+Otevíráme prohlížeč, opište tam kód.
+Kdyby se neotevřel: https://ctenifaktur.cz/pripojeni-cli
 
 Přihlášeno ke kanceláři Tichá linka.
 Klíč uložen do /Users/you/.config/ctenifaktur/credentials.json.
 ```
 
-`login` opens a browser and mints the key for you. You compare the code against what the page shows, pick the office and what the CLI may do, and the key is created only then — nothing is ever pasted into a terminal. Issuing a key needs the permission to manage the team, on any plan including the free one; the key appears in the app under **Tým a nastavení → API klíče** named after this machine, which is also where you revoke it.
+`login` opens a browser and mints the key for you. You type the code into the page, pick the office and what the CLI may do, and the key is created only then — nothing is ever pasted into a terminal. Issuing a key needs the permission to manage the team, on any plan including the free one; the key appears in the app under **Tým a nastavení → API klíče** named after this machine, which is also where you revoke it.
 
 `--no-browser` prints the address instead of opening anything, which is what you want over SSH.
 
@@ -102,13 +102,13 @@ Bank statements are a separate pair of commands, not a flag:
 
 ![Bank statement demo](docs/demo-statements.gif)
 
-They take PDFs, images, payment-gateway CSV reports and Komerční banka statements in the BEST format (`.okm`, `.kmo`), and export to GPC or SEPA XML (camt.053). A statement costs one credit per three pages started, a CSV report or a BEST file one credit; the page count is only known during processing, so the final price is not settled at upload time.
+They take PDFs, images, payment-gateway CSV reports and Komerční banka statements in the BEST format (`.okm`, `.kmo`), and export to GPC or SEPA XML (camt.053). A statement costs one credit per three pages started, a CSV report or a BEST file one credit; the page count is only known during processing, so the final price is not settled at upload time. A statement can have at most 300 pages; a longer one ends as `processing_failed` and costs nothing, so download a shorter period from the bank.
 
 One caveat for gateway reports: a gateway does not print an account number, and both export formats require one. Such a statement uploads and bills fine, then `export-statement` fails with `invalid_request` on `header.accountNumber` — the account has to be filled in in the web app first, which no command here can do.
 
 Separate commands rather than `upload --statement` on purpose: forgetting the flag would send a statement down the invoice pipeline, where it is accepted, billed, and exported as an invoice from the bank with every amount zero. A command you have to name cannot be forgotten.
 
-The key needs the matching permissions. Statement commands want a key issued with **Číst bankovní výpisy** / **Nahrávat bankovní výpisy** ticked; a key issued only for documents answers `insufficient_scope`. Permissions cannot be changed on an existing key, so widen it by issuing a new one.
+The key needs the matching permissions, and only **Číst doklady** is ticked to start with. `upload` wants **Nahrávat doklady**. Statement commands want a key issued with **Číst bankovní výpisy** / **Nahrávat bankovní výpisy** ticked; a key without them answers `insufficient_scope`. Permissions cannot be changed on an existing key, so widen it by issuing a new one.
 
 Export warnings go to standard error, so standard output carries only the file name. The file is saved anyway and the exit code stays `0`; read them before importing. When the server had to shorten a long list, the last line says how many are missing, and the same export in the web app shows them all. `export-statement --format gpc` warns when a statement in another currency has the same statement number.
 
